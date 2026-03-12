@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Medical Report AI - GrowFit</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h1 { color: #667eea; margin-bottom: 10px; }
+        h2 { color: #667eea; font-size: 20px; margin-bottom: 15px; margin-top: 20px; }
+        .back-btn { background: #667eea; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; display: inline-block; margin-bottom: 20px; }
+        .upload-area { border: 3px dashed #667eea; border-radius: 15px; padding: 40px; text-align: center; background: #f8f9fa; margin: 20px 0; cursor: pointer; transition: all 0.3s; }
+        .upload-area:hover { background: #e7f1ff; border-color: #5568d3; }
+        .upload-area.dragover { background: #d4e7ff; border-color: #667eea; }
+        .upload-icon { font-size: 64px; margin-bottom: 15px; }
+        .upload-text { font-size: 18px; color: #667eea; font-weight: 600; margin-bottom: 8px; }
+        .upload-subtext { font-size: 14px; color: #999; }
+        input[type="file"] { display: none; }
+        .btn { width: 100%; padding: 15px; background: #667eea; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; font-weight: 600; margin-top: 20px; }
+        .btn:hover { background: #5568d3; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+        .suggestion-card { background: #f8f9fa; border-left: 4px solid #dc3545; padding: 20px; margin-bottom: 20px; border-radius: 8px; }
+        .suggestion-card.medium { border-left-color: #ffc107; }
+        .suggestion-card h3 { color: #333; margin-bottom: 10px; }
+        .severity { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .severity.high { background: #dc3545; color: white; }
+        .severity.medium { background: #ffc107; color: #333; }
+        .food-list { margin: 10px 0; }
+        .food-list strong { color: #28a745; }
+        .food-list.avoid strong { color: #dc3545; }
+        .tip { background: #e7f3ff; padding: 10px; border-radius: 6px; margin-top: 10px; font-size: 14px; }
+        .intro { background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .error { background: #f8d7da; color: #721c24; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #dc3545; }
+        .extracted-values { background: #d4edda; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #28a745; }
+        .extracted-values h3 { color: #155724; margin-bottom: 10px; }
+        .value-item { display: inline-block; background: white; padding: 8px 15px; border-radius: 6px; margin: 5px; font-size: 14px; }
+        .value-label { color: #666; font-size: 12px; }
+        .value-number { font-weight: bold; color: #333; }
+        .file-selected { background: #d4edda; padding: 15px; border-radius: 8px; margin-top: 15px; color: #155724; font-weight: 600; }
+        .ai-badge { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 6px 15px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-block; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/dashboard" class="back-btn">← Back to Dashboard</a>
+        
+        <div class="card">
+            <span class="ai-badge">🤖 AI-POWERED ANALYSIS</span>
+            <h1>🏥 Medical Report Analyzer</h1>
+            <p style="color: #666; margin-bottom: 20px;">Upload your medical report and our AI will analyze it automatically!</p>
+            
+            {% if error %}
+            <div class="error">
+                <strong>⚠️ Error:</strong> {{ error }}
+            </div>
+            {% endif %}
+            
+            {% if not submitted %}
+            <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">Click to upload or drag & drop</div>
+                    <div class="upload-subtext">Supports: JPG, PNG, PDF (Blood test reports, medical reports)</div>
+                </div>
+                
+                <input type="file" id="fileInput" name="medical_file" accept="image/*,.pdf" onchange="fileSelected(this)">
+                
+                <div id="filePreview" style="display: none;"></div>
+                
+                <button type="submit" class="btn" id="submitBtn" disabled>Analyze Report with AI 🤖</button>
+            </form>
+            
+            <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+                <h3 style="color: #667eea; margin-bottom: 10px;">📋 What our AI detects:</h3>
+                <ul style="list-style: none; padding: 0;">
+                    <li style="padding: 8px 0; color: #666;">✓ Hemoglobin levels</li>
+                    <li style="padding: 8px 0; color: #666;">✓ Blood Sugar / Glucose</li>
+                    <li style="padding: 8px 0; color: #666;">✓ Cholesterol levels</li>
+                    <li style="padding: 8px 0; color: #666;">✓ Blood Pressure</li>
+                    <li style="padding: 8px 0; color: #666;">✓ Vitamin D levels</li>
+                </ul>
+            </div>
+            {% else %}
+            
+            {% if extracted_values %}
+            <div class="extracted-values">
+                <h3>🤖 AI Detected Values:</h3>
+                {% if extracted_values.hemoglobin %}
+                <div class="value-item">
+                    <div class="value-label">Hemoglobin</div>
+                    <div class="value-number">{{ extracted_values.hemoglobin }} g/dL</div>
+                </div>
+                {% endif %}
+                {% if extracted_values.blood_sugar %}
+                <div class="value-item">
+                    <div class="value-label">Blood Sugar</div>
+                    <div class="value-number">{{ extracted_values.blood_sugar }} mg/dL</div>
+                </div>
+                {% endif %}
+                {% if extracted_values.cholesterol %}
+                <div class="value-item">
+                    <div class="value-label">Cholesterol</div>
+                    <div class="value-number">{{ extracted_values.cholesterol }} mg/dL</div>
+                </div>
+                {% endif %}
+                {% if extracted_values.bp_sys %}
+                <div class="value-item">
+                    <div class="value-label">Blood Pressure</div>
+                    <div class="value-number">{{ extracted_values.bp_sys }}/{{ extracted_values.bp_dia }} mmHg</div>
+                </div>
+                {% endif %}
+                {% if extracted_values.vitamin_d %}
+                <div class="value-item">
+                    <div class="value-label">Vitamin D</div>
+                    <div class="value-number">{{ extracted_values.vitamin_d }} ng/mL</div>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+            
+            {% if suggestions %}
+            <div class="intro">
+                <strong>✅ Analysis Complete!</strong> Based on your medical report, here are AI-generated food recommendations:
+            </div>
+            
+            {% for sug in suggestions %}
+            <div class="suggestion-card {{sug.severity}}">
+                <h3>{{ sug.condition }} <span class="severity {{sug.severity}}">{{ sug.severity }} priority</span></h3>
+                
+                <div style="color: #666; margin: 8px 0; font-size: 14px;">
+                    <strong>Your Value:</strong> {{ sug.value }}
+                </div>
+                
+                <div class="food-list">
+                    <strong>✅ Foods to Eat:</strong> {{ sug.eat }}
+                </div>
+                
+                {% if sug.avoid %}
+                <div class="food-list avoid">
+                    <strong>❌ Foods to Avoid:</strong> {{ sug.avoid }}
+                </div>
+                {% endif %}
+                
+                <div class="tip">
+                    <strong>💡 Tip:</strong> {{ sug.tip }}
+                </div>
+            </div>
+            {% endfor %}
+            
+            <a href="/medical" class="btn" style="text-decoration: none; display: block; text-align: center;">Analyze Another Report</a>
+            {% else %}
+            <p style="text-align: center; color: #28a745; font-weight: 600; padding: 40px;">
+                🎉 All your values are within normal range! Keep up the healthy eating!
+            </p>
+            <a href="/medical" class="btn" style="text-decoration: none; display: block; text-align: center;">Analyze Another Report</a>
+            {% endif %}
+            
+            {% endif %}
+        </div>
+    </div>
+    
+    <script>
+        function fileSelected(input) {
+            const file = input.files[0];
+            if (file) {
+                const preview = document.getElementById('filePreview');
+                preview.innerHTML = `<div class="file-selected">✓ File selected: ${file.name}</div>`;
+                preview.style.display = 'block';
+                document.getElementById('submitBtn').disabled = false;
+            }
+        }
+        
+        // Drag and drop
+        const uploadArea = document.getElementById('uploadArea');
+        
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.add('dragover');
+            }, false);
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => {
+                uploadArea.classList.remove('dragover');
+            }, false);
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const file = dt.files[0];
+            document.getElementById('fileInput').files = dt.files;
+            fileSelected(document.getElementById('fileInput'));
+        }, false);
+    </script>
+</body>
+</html>

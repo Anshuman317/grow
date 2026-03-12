@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GrowFit - Ultimate Health Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Epilogue:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0a0e27;
+            --accent-cyan: #00f5ff;
+            --accent-pink: #ff006e;
+            --accent-yellow: #ffbe0b;
+            --text-primary: #ffffff;
+            --text-secondary: #8892b0;
+            --card-bg: rgba(15, 23, 42, 0.9);
+            --success: #00ff88;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Epilogue', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            padding-bottom: 30px;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(0, 245, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 110, 0.1) 0%, transparent 50%);
+            animation: pulse 20s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(136, 146, 176, 0.1);
+        }
+        
+        .logo {
+            font-family: 'Space Mono', monospace;
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logout-btn {
+            background: var(--accent-pink);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        
+        /* Tab Navigation */
+        .tab-nav {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 15px 0;
+            margin-bottom: 20px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent-cyan) rgba(136, 146, 176, 0.2);
+        }
+        
+        .tab-nav::-webkit-scrollbar { height: 8px; }
+        .tab-nav::-webkit-scrollbar-track { background: rgba(136, 146, 176, 0.1); border-radius: 4px; }
+        .tab-nav::-webkit-scrollbar-thumb { background: linear-gradient(90deg, var(--accent-cyan), var(--accent-pink)); border-radius: 4px; }
+        
+        .tab-btn {
+            padding: 12px 24px;
+            background: rgba(136, 146, 176, 0.1);
+            border: 1px solid rgba(136, 146, 176, 0.2);
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-pink));
+            color: white;
+            border-color: var(--accent-cyan);
+        }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(136, 146, 176, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        
+        .card h2 {
+            color: var(--accent-cyan);
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+        
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        /* Water Tracker */
+        .water-tracker {
+            background: rgba(0, 245, 255, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid var(--accent-cyan);
+        }
+        
+        .water-glasses {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        
+        .glass {
+            width: 40px;
+            height: 50px;
+            border: 2px solid var(--accent-cyan);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        
+        .glass.filled {
+            background: linear-gradient(180deg, transparent 0%, var(--accent-cyan) 100%);
+        }
+        
+        .glass:hover {
+            transform: scale(1.1);
+        }
+        
+        /* Challenges */
+        .challenge-item {
+            background: rgba(136, 146, 176, 0.05);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--accent-yellow);
+        }
+        
+        .challenge-item.completed {
+            border-left-color: var(--success);
+            background: rgba(0, 255, 136, 0.1);
+        }
+        
+        /* Achievements Fixed */
+        .achievement-item {
+            background: rgba(136, 146, 176, 0.05);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(136, 146, 176, 0.1);
+        }
+        
+        .achievement-item.unlocked {
+            background: linear-gradient(135deg, rgba(0, 245, 255, 0.2), rgba(255, 0, 110, 0.2));
+            border-color: var(--accent-cyan);
+        }
+        
+        .ach-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .ach-status.done {
+            background: var(--success);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        
+        .progress-bar-container {
+            background: rgba(136, 146, 176, 0.2);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-pink));
+            height: 100%;
+            transition: width 0.3s;
+        }
+        
+        /* PDF Button */
+        .pdf-btn {
+            background: var(--accent-pink);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+        
+        /* Chart Container */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .container { padding: 15px; }
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-nav">
+            <div class="logo">GROWFIT//</div>
+            <div class="user-info">
+                <div style="text-align: right;">
+                    <div style="font-weight: 600;">{{ username }}</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">Score: {{ score }}</div>
+                </div>
+                <form action="/logout" method="post" style="display: inline;">
+                    <button class="logout-btn" type="submit">Logout</button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="openTab(event, 'dash')">📊 Dashboard</button>
+            <button class="tab-btn" onclick="openTab(event, 'food')">🍜 Log Food</button>
+            <button class="tab-btn" onclick="openTab(event, 'activity')">🏋️ Activity</button>
+            <button class="tab-btn" onclick="openTab(event, 'leaderboard')">🏆 Leaderboards</button>
+            <button class="tab-btn" onclick="openTab(event, 'achievements')">🎯 Achievements</button>
+            <button class="tab-btn" onclick="openTab(event, 'challenges')">⚡ Challenges</button>
+            <button class="tab-btn" onclick="openTab(event, 'profile')">👤 Profile</button>
+            <a href="/vitals" style="text-decoration: none;"><button class="tab-btn">🏥 Vitals</button></a>
+            <a href="/progress?period=30" style="text-decoration: none;"><button class="tab-btn">📈 Progress</button></a>
+            <a href="/meal_plan" style="text-decoration: none;"><button class="tab-btn">📅 Meals</button></a>
+            <a href="/analytics/30" style="text-decoration: none;"><button class="tab-btn">🔬 Analytics</button></a>
+            <a href="/medical" style="text-decoration: none;"><button class="tab-btn">💊 Medical</button></a>
+        </div>
+        
+        <!-- Dashboard Tab -->
+        <div id="dash" class="tab-content active">
+            <button class="pdf-btn" onclick="generatePDF()">📄 Download Weekly Report</button>
+            
+            <div class="dashboard-grid">
+                <!-- Net Calories Chart -->
+                <div class="card" style="grid-column: 1 / -1;">
+                    <h2>📊 Net Calories - Last 7 Days</h2>
+                    <div class="chart-container">
+                        <canvas id="netCaloriesChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Water Tracker -->
+                <div class="card">
+                    <h2>💧 Water Tracker</h2>
+                    <div class="water-tracker">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span style="font-weight: 600;">Today's Goal: 8 Glasses</span>
+                            <span id="waterCount" style="color: var(--accent-cyan); font-weight: 700;">0 / 8</span>
+                        </div>
+                        <div class="water-glasses" id="waterGlasses">
+                            <div class="glass" onclick="fillGlass(0)"></div>
+                            <div class="glass" onclick="fillGlass(1)"></div>
+                            <div class="glass" onclick="fillGlass(2)"></div>
+                            <div class="glass" onclick="fillGlass(3)"></div>
+                            <div class="glass" onclick="fillGlass(4)"></div>
+                            <div class="glass" onclick="fillGlass(5)"></div>
+                            <div class="glass" onclick="fillGlass(6)"></div>
+                            <div class="glass" onclick="fillGlass(7)"></div>
+                        </div>
+                        <button onclick="resetWater()" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 6px; color: white; cursor: pointer; margin-top: 10px;">Reset</button>
+                    </div>
+                </div>
+                
+                <!-- Today's Nutrition -->
+                <div class="card">
+                    <h2>🍽️ Today's Nutrition</h2>
+                    <div style="text-align: center; margin: 20px 0;">
+                        <div style="font-size: 48px; font-weight: 800; background: linear-gradient(135deg, var(--accent-cyan), var(--accent-pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+                            {{ today_cal|int }}
+                        </div>
+                        <div style="color: var(--text-secondary); margin-top: 5px;">Calories Today</div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                        <div style="background: rgba(0, 255, 136, 0.1); padding: 12px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 20px; font-weight: 700; color: var(--success);">{{ today_pro|int }}g</div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">Protein</div>
+                        </div>
+                        <div style="background: rgba(255, 190, 11, 0.1); padding: 12px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 20px; font-weight: 700; color: var(--accent-yellow);">{{ today_carb|int }}g</div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">Carbs</div>
+                        </div>
+                        <div style="background: rgba(0, 245, 255, 0.1); padding: 12px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 20px; font-weight: 700; color: var(--accent-cyan);">{{ today_fat|int }}g</div>
+                            <div style="font-size: 11px; color: var(--text-secondary);">Fats</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Daily Challenges Tab -->
+        <div id="challenges" class="tab-content">
+            <div class="card">
+                <h2>⚡ Today's Challenges</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 20px;">Complete challenges to earn bonus points!</p>
+                
+                <div class="challenge-item" id="challenge1">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-weight: 600; margin-bottom: 5px;">🍽️ Log 3 Meals</div>
+                            <div style="font-size: 13px; color: var(--text-secondary);">Track your breakfast, lunch, and dinner</div>
+                        </div>
+                        <div style="font-size: 24px;">{{ '✅' if progress.food_count >= 3 else '⭕' }}</div>
+                    </div>
+                    <div class="progress-bar-container" style="margin-top: 10px;">
+                        <div class="progress-bar" style="width: {{ (progress.food_count / 3 * 100) if progress.food_count < 3 else 100 }}%;"></div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-top: 5px;">{{ progress.food_count }} / 3</div>
+                </div>
+                
+                <div class="challenge-item" id="challenge2">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-weight: 600; margin-bottom: 5px;">🔥 Burn 300 Calories</div>
+                            <div style="font-size: 13px; color: var(--text-secondary);">Through activities and exercise</div>
+                        </div>
+                        <div style="font-size: 24px;">{{ '✅' if progress.total_burned >= 300 else '⭕' }}</div>
+                    </div>
+                    <div class="progress-bar-container" style="margin-top: 10px;">
+                        <div class="progress-bar" style="width: {{ (progress.total_burned / 300 * 100) if progress.total_burned < 300 else 100 }}%;"></div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-top: 5px;">{{ progress.total_burned|int }} / 300 cal</div>
+                </div>
+                
+                <div class="challenge-item" id="challenge3">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-weight: 600; margin-bottom: 5px;">💧 Drink 8 Glasses of Water</div>
+                            <div style="font-size: 13px; color: var(--text-secondary);">Stay hydrated throughout the day</div>
+                        </div>
+                        <div style="font-size: 24px;" id="waterChallenge">⭕</div>
+                    </div>
+                    <div class="progress-bar-container" style="margin-top: 10px;">
+                        <div class="progress-bar" id="waterChallengeBar" style="width: 0%;"></div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-top: 5px;" id="waterChallengeText">0 / 8 glasses</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Log Food Tab -->
+        <div id="food" class="tab-content">
+            <div class="card">
+                <h2>🍜 Log Your Food</h2>
+                <form method="POST" action="/log_food">
+                    <div class="form-group">
+                        <label>Search Food</label>
+                        <input type="text" id="foodSearch" placeholder="Type to search..." onkeyup="filterSelect('foodSearch', 'foodSelect')" style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary); margin-bottom: 10px;">
+                        <select name="food_name" id="foodSelect" required size="10" style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary);">
+                            <option value="">Select food...</option>
+                            {% for f in food_names %}
+                            <option value="{{ f }}">{{ f.title() }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Servings</label>
+                        <input type="number" name="servings" value="1" min="0.5" step="0.5" required style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary);">
+                    </div>
+                    <button type="submit" class="btn">Log Food</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Activity Tab -->
+        <div id="activity" class="tab-content">
+            <div class="card">
+                <h2>🏋️ Log Activity</h2>
+                <form method="POST" action="/log_activity">
+                    <div class="form-group">
+                        <label>Search Activity</label>
+                        <input type="text" id="actSearch" placeholder="Type to search..." onkeyup="filterSelect('actSearch', 'actSelect')" style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary); margin-bottom: 10px;">
+                        <select name="activity_type" id="actSelect" required size="8" style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary);">
+                            <option value="">Select activity...</option>
+                            {% for a in act_names %}
+                            <option value="{{ a }}">{{ a }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Duration (minutes)</label>
+                        <input type="number" name="duration" required min="1" style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary);">
+                    </div>
+                    <button type="submit" class="btn">Log Activity</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Leaderboards Tab -->
+        <div id="leaderboard" class="tab-content">
+            <div class="card">
+                <h2>🏆 Leaderboards</h2>
+                <div style="display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto;">
+                    <button class="tab-btn active" onclick="showLB(event, 'lb1')" style="flex-shrink: 0;">Top Score</button>
+                    <button class="tab-btn" onclick="showLB(event, 'lb2')" style="flex-shrink: 0;">Most Foods</button>
+                    <button class="tab-btn" onclick="showLB(event, 'lb3')" style="flex-shrink: 0;">Calories Burned</button>
+                    <button class="tab-btn" onclick="showLB(event, 'lb4')" style="flex-shrink: 0;">Protein Leaders</button>
+                </div>
+                
+                <div id="lb1" style="display: block;">
+                    <h3 style="margin-bottom: 15px; color: var(--accent-cyan);">🏆 Top GrowFit Scores</h3>
+                    {% for user in score_lb %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(136, 146, 176, 0.05); margin-bottom: 10px; border-radius: 12px; {% if user.current %}border: 2px solid var(--accent-cyan); background: rgba(0, 245, 255, 0.1);{% endif %}">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <span style="font-size: 24px; font-weight: bold; color: var(--accent-cyan); min-width: 40px;">#{{ loop.index }}</span>
+                            <span style="font-weight: 600;">{{ user.name }}</span>
+                        </div>
+                        <span style="font-size: 20px; font-weight: bold; color: var(--success);">{{ user.value }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div id="lb2" style="display: none;">
+                    <h3 style="margin-bottom: 15px; color: var(--accent-cyan);">🍽️ Most Foods Logged</h3>
+                    {% for user in food_lb %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(136, 146, 176, 0.05); margin-bottom: 10px; border-radius: 12px; {% if user.current %}border: 2px solid var(--accent-cyan); background: rgba(0, 245, 255, 0.1);{% endif %}">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <span style="font-size: 24px; font-weight: bold; color: var(--accent-cyan); min-width: 40px;">#{{ loop.index }}</span>
+                            <span style="font-weight: 600;">{{ user.name }}</span>
+                        </div>
+                        <span style="font-size: 20px; font-weight: bold; color: var(--success);">{{ user.value }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div id="lb3" style="display: none;">
+                    <h3 style="margin-bottom: 15px; color: var(--accent-cyan);">🔥 Most Calories Burned</h3>
+                    {% for user in burn_lb %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(136, 146, 176, 0.05); margin-bottom: 10px; border-radius: 12px; {% if user.current %}border: 2px solid var(--accent-cyan); background: rgba(0, 245, 255, 0.1);{% endif %}">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <span style="font-size: 24px; font-weight: bold; color: var(--accent-cyan); min-width: 40px;">#{{ loop.index }}</span>
+                            <span style="font-weight: 600;">{{ user.name }}</span>
+                        </div>
+                        <span style="font-size: 20px; font-weight: bold; color: var(--success);">{{ user.value }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div id="lb4" style="display: none;">
+                    <h3 style="margin-bottom: 15px; color: var(--accent-cyan);">💪 Protein Leaders</h3>
+                    {% for user in prot_lb %}
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; background: rgba(136, 146, 176, 0.05); margin-bottom: 10px; border-radius: 12px; {% if user.current %}border: 2px solid var(--accent-cyan); background: rgba(0, 245, 255, 0.1);{% endif %}">
+                        <div style="display: flex; align-items: center; gap: 15px;">
+                            <span style="font-size: 24px; font-weight: bold; color: var(--accent-cyan); min-width: 40px;">#{{ loop.index }}</span>
+                            <span style="font-weight: 600;">{{ user.name }}</span>
+                        </div>
+                        <span style="font-size: 20px; font-weight: bold; color: var(--success);">{{ user.value }}g</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Achievements Tab - FIXED -->
+        <div id="achievements" class="tab-content">
+            <div class="card">
+                <h2>🎯 Achievements ({{ earned|length }}/{{ achievements|length }} Unlocked)</h2>
+                {% for ach in achievements %}
+                {% set is_earned = ach.name in earned %}
+                {% set prog_value = progress.get(ach.type, 0) %}
+                {% set prog_pct = ((prog_value / ach.target * 100)|round)|int if ach.target > 0 else 0 %}
+                <div class="achievement-item {% if is_earned %}unlocked{% endif %}">
+                    <div class="ach-header">
+                        <span style="font-weight: 600; font-size: 16px;">{{ ach.icon }} {{ ach.name }}</span>
+                        {% if is_earned %}
+                        <span class="ach-status done">✓ UNLOCKED</span>
+                        {% endif %}
+                    </div>
+                    <div style="color: var(--text-secondary); font-size: 13px; margin-bottom: 10px;">{{ ach.desc }}</div>
+                    {% if not is_earned %}
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" style="width: {{ prog_pct if prog_pct <= 100 else 100 }}%;"></div>
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-top: 5px; text-align: right;">{{ prog_value|round(1) }} / {{ ach.target }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Profile Tab -->
+        <div id="profile" class="tab-content">
+            <div class="card">
+                <h2>👤 Update Profile</h2>
+                <form method="POST" action="/update_profile">
+                    <div class="form-group">
+                        <label>Age</label>
+                        <input type="number" name="age" required style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary);">
+                    </div>
+                    <div class="form-group">
+                        <label>Weight (kg)</label>
+                        <input type="number" step="0.1" name="weight" required style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary);">
+                    </div>
+                    <div class="form-group">
+                        <label>Height (cm)</label>
+                        <input type="number" name="height" required style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary);">
+                    </div>
+                    <div class="form-group">
+                        <label>Goal</label>
+                        <select name="goal" required style="width: 100%; padding: 12px; background: rgba(136, 146, 176, 0.1); border: 1px solid rgba(136, 146, 176, 0.2); border-radius: 8px; color: var(--text-primary);">
+                            <option value="maintain">Maintain Weight</option>
+                            <option value="lose">Lose Weight</option>
+                            <option value="gain">Gain Weight</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn">Update Profile</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+    // Water Tracker
+    let waterCount = 0;
+    
+    function fillGlass(index) {
+        const glasses = document.querySelectorAll('.glass');
+        if (index < waterCount) {
+            // Unfill from this glass onwards
+            for (let i = index; i < 8; i++) {
+                glasses[i].classList.remove('filled');
+            }
+            waterCount = index;
+        } else {
+            // Fill up to this glass
+            for (let i = 0; i <= index; i++) {
+                glasses[i].classList.add('filled');
+            }
+            waterCount = index + 1;
+        }
+        updateWaterCount();
+    }
+    
+    function updateWaterCount() {
+        document.getElementById('waterCount').textContent = waterCount + ' / 8';
+        
+        // Update challenge
+        const waterChallenge = document.getElementById('waterChallenge');
+        const waterBar = document.getElementById('waterChallengeBar');
+        const waterText = document.getElementById('waterChallengeText');
+        
+        if (waterChallenge) {
+            waterChallenge.textContent = waterCount >= 8 ? '✅' : '⭕';
+            waterBar.style.width = (waterCount / 8 * 100) + '%';
+            waterText.textContent = waterCount + ' / 8 glasses';
+            
+            const challenge3 = document.getElementById('challenge3');
+            if (waterCount >= 8) {
+                challenge3.classList.add('completed');
+            } else {
+                challenge3.classList.remove('completed');
+            }
+        }
+        
+        // Save to localStorage
+        localStorage.setItem('waterCount', waterCount);
+    }
+    
+    function resetWater() {
+        const glasses = document.querySelectorAll('.glass');
+        glasses.forEach(g => g.classList.remove('filled'));
+        waterCount = 0;
+        updateWaterCount();
+    }
+    
+    // Load water count on page load
+    window.addEventListener('load', function() {
+        const saved = localStorage.getItem('waterCount');
+        if (saved) {
+            waterCount = parseInt(saved);
+            const glasses = document.querySelectorAll('.glass');
+            for (let i = 0; i < waterCount; i++) {
+                glasses[i].classList.add('filled');
+            }
+            updateWaterCount();
+        }
+    });
+    
+    // Net Calories Chart
+    const ctx = document.getElementById('netCaloriesChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [
+                    {
+                        label: 'Calories Eaten',
+                        data: [1800, 2100, 1950, 2200, 1900, 2050, {{ today_cal }}],
+                        backgroundColor: 'rgba(0, 255, 136, 0.8)',
+                        borderColor: 'rgba(0, 255, 136, 1)',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'Calories Burned',
+                        data: [300, 450, 200, 500, 350, 400, {{ progress.total_burned if progress.total_burned else 0 }}],
+                        backgroundColor: 'rgba(255, 0, 110, 0.8)',
+                        borderColor: 'rgba(255, 0, 110, 1)',
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: { color: '#8892b0' }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(136, 146, 176, 0.1)' },
+                        ticks: { color: '#8892b0' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#8892b0' }
+                    }
+                }
+            }
+        });
+    }
+    
+    // PDF Export
+    function generatePDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        // Title
+        doc.setFontSize(20);
+        doc.setTextColor(102, 126, 234);
+        doc.text('GrowFit Weekly Report', 20, 20);
+        
+        // User info
+        doc.setFontSize(12);
+        doc.setTextColor(0, 0, 0);
+        doc.text('User: {{ username }}', 20, 35);
+        doc.text('GrowFit Score: {{ score }}', 20, 45);
+        doc.text('Report Date: ' + new Date().toLocaleDateString(), 20, 55);
+        
+        // Stats
+        doc.setFontSize(14);
+        doc.setTextColor(102, 126, 234);
+        doc.text('Nutrition Summary', 20, 70);
+        
+        doc.setFontSize(11);
+        doc.setTextColor(0, 0, 0);
+        doc.text('Today\'s Calories: {{ today_cal|int }}', 20, 80);
+        doc.text('Protein: {{ today_pro|int }}g', 20, 90);
+        doc.text('Carbs: {{ today_carb|int }}g', 20, 100);
+        doc.text('Fats: {{ today_fat|int }}g', 20, 110);
+        
+        // Achievements
+        doc.setFontSize(14);
+        doc.setTextColor(102, 126, 234);
+        doc.text('Achievements', 20, 130);
+        
+        doc.setFontSize(11);
+        doc.setTextColor(0, 0, 0);
+        doc.text('Unlocked: {{ earned|length }}/{{ achievements|length }}', 20, 140);
+        doc.text('Total Foods Logged: {{ progress.food_count }}', 20, 150);
+        doc.text('Login Streak: {{ progress.login_streak }} days', 20, 160);
+        doc.text('Calories Burned: {{ progress.total_burned|int }}', 20, 170);
+        
+        // Save
+        doc.save('GrowFit_Report_' + new Date().toISOString().split('T')[0] + '.pdf');
+    }
+    
+    // Tab switching
+    function openTab(evt, name) {
+        var contents = document.getElementsByClassName("tab-content");
+        for (var i = 0; i < contents.length; i++) {
+            contents[i].classList.remove("active");
+        }
+        var btns = document.getElementsByClassName("tab-btn");
+        for (var i = 0; i < btns.length; i++) {
+            btns[i].classList.remove("active");
+        }
+        document.getElementById(name).classList.add("active");
+        evt.currentTarget.classList.add("active");
+    }
+    
+    // Food/Activity search filter
+    function filterSelect(searchId, selectId) {
+        var input = document.getElementById(searchId);
+        var filter = input.value.toUpperCase();
+        var select = document.getElementById(selectId);
+        var options = select.getElementsByTagName('option');
+        
+        for (var i = 0; i < options.length; i++) {
+            var txtValue = options[i].textContent || options[i].innerText;
+            if (txtValue.toUpperCase().indexOf(filter) > -1 || options[i].value === "") {
+                options[i].style.display = "";
+            } else {
+                options[i].style.display = "none";
+            }
+        }
+    }
+    
+    // Leaderboard switching
+    function showLB(evt, lbName) {
+        var lbs = document.querySelectorAll('[id^="lb"]');
+        lbs.forEach(lb => lb.style.display = 'none');
+        
+        var btns = evt.currentTarget.parentElement.querySelectorAll('.tab-btn');
+        btns.forEach(btn => btn.classList.remove('active'));
+        
+        document.getElementById(lbName).style.display = 'block';
+        evt.currentTarget.classList.add('active');
+    }
+    </script>
+</body>
+</html>
